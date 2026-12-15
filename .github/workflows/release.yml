@@ -97,16 +97,16 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - platform: self-hosted # Apple Silicon (self-hosted macOS arm64)
+          - platform: macos-latest # Apple Silicon (arm64)
             target: aarch64-apple-darwin
           - platform: ubuntu-22.04
             target: ""
           - platform: windows-latest
             target: ""
     runs-on: ${{ matrix.platform }}
-    # The self-hosted Apple-Silicon runner is best-effort: if that build fails,
+    # The macOS leg is best-effort: if that build fails,
     # don't fail the release — Linux, Windows, and the extension still ship.
-    continue-on-error: ${{ matrix.platform == 'self-hosted' }}
+    continue-on-error: ${{ matrix.platform == 'macos-latest' }}
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
 
@@ -147,8 +147,8 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}
           # Tauri passes --skip-jenkins to bundle_dmg.sh only when CI=true; without
-          # it the Finder-layout AppleScript times out (-1712) on the headless
-          # self-hosted Mac and no .dmg is produced.
+          # it the Finder-layout AppleScript times out (-1712) on a headless
+          # Mac and no .dmg is produced.
           CI: "true"
         with:
           projectPath: apps/twofau-app
