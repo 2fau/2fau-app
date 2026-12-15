@@ -114,5 +114,12 @@ ciphertext`, and the 6-byte header is bound as AES-GCM associated data. Never ch
 - Before claiming done, actually run: `cargo fmt --check && cargo clippy --all-targets -D
 warnings && cargo test && pnpm -r test`. See `docs/DEVELOPMENT.md § Verify`.
 - Conventional commits (`feat:`, `fix:`, `ci:`, `chore:`), scope optional (`fix(app):`).
+- Every user-visible change (feature, fix, new permission) ships with a changeset in the same
+  branch: `.changeset/<snake_case_name>.md`. Skip it for CI, refactors, tests and internal docs.
+  - Front matter is `default: patch` (fix), `minor` (feature) or `major` (breaking), between
+    `---` lines. `default` is the only package; all apps share one version.
+  - Then a `# Title` and a short text for users: what changed and what they must do, not how
+    the code works. It is copied into `CHANGELOG.md` and the GitHub Release.
+  - Knope consumes these files. Never edit version fields or `CHANGELOG.md` by hand.
 - Interactive tray/popup behaviour cannot be verified headlessly — say so instead of
   claiming a GUI fix is confirmed.
