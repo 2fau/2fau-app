@@ -1,6 +1,6 @@
 // @vitest-environment node
 // Guards the manifest invariants the spec pins down: MV3, the exact permission
-// set, the wasm CSP, no host access, and no dangling file references.
+// set, the wasm CSP, scoped time-sync host access, and no dangling file references.
 import { existsSync, readdirSync } from "node:fs";
 import { fileURLToPath, URL } from "node:url";
 import { describe, expect, it } from "vitest";
@@ -21,14 +21,16 @@ describe("manifest.json", () => {
     );
   });
 
-  it("requests no host access and injects no content scripts", () => {
-    expect(manifest).not.toHaveProperty("host_permissions");
+  it("limits host access to time sync and injects no content scripts", () => {
+    expect(manifest.host_permissions).toEqual([
+      "https://timeapi.io/*",
+      "https://worldtimeapi.org/*",
+    ]);
     expect(manifest).not.toHaveProperty("content_scripts");
   });
 
   it("declares the loopback bridge permission as optional, not required", () => {
     expect(manifest.optional_host_permissions).toEqual(["http://127.0.0.1/*"]);
-    expect(manifest).not.toHaveProperty("host_permissions");
   });
 
   it("allows wasm in extension pages", () => {

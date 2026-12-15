@@ -62,9 +62,11 @@ async function sampleOnce(
   fetchFn: typeof fetch,
 ): Promise<(Sample & { source: string }) | null> {
   for (const src of SOURCES) {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), MAX_RTT_MS);
     try {
       const t0 = Date.now();
-      const res = await fetchFn(src.url, { cache: "no-store" });
+      const res = await fetchFn(src.url, { cache: "no-store", signal: controller.signal });
       if (!res.ok) continue;
       const json = (await res.json()) as Record<string, unknown>;
       const t1 = Date.now();
@@ -73,6 +75,8 @@ async function sampleOnce(
       return { rttMs: t1 - t0, offsetMs: server - (t0 + t1) / 2, source: src.url };
     } catch {
       // try the next source
+    } finally {
+      clearTimeout(timeout);
     }
   }
   return null;
