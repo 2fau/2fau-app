@@ -56,7 +56,7 @@ jobs:
 
           # New change files this branch adds, relative to the PR base.
           mapfile -t FILES < <(
-            git diff --name-only --diff-filter=A "$BASE_SHA" "$HEAD_SHA" -- .changeset/ \
+            git diff --name-only --diff-filter=A "$BASE_SHA...$HEAD_SHA" -- .changeset/ \
               | grep -E '\.md$' \
               | grep -vx '.changeset/README.md' || true
           )
