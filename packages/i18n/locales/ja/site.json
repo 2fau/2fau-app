@@ -273,7 +273,7 @@
   "THE WINDOW": "ウインドウ",
   "The window starts hidden and is anchored to the tray icon each time it opens — below the menu bar on macOS, above the taskbar on Windows and Linux, and clamped so it never lands off-screen on a second monitor.": "ウインドウは非表示で起動し、開くたびにトレイアイコンの位置に合わせて表示されます。macOS ではメニューバーの下、Windows と Linux ではタスクバーの上に。セカンドモニターでも画面外にはみ出さないよう調整されます。",
   "There is no 2FAu server and no account, so there is nothing to breach on our side. The extension's vault rides your browser's own sync, sealed before it leaves the device.": "2FAu のサーバーもアカウントも存在しないため、私たちの側には侵入される対象がありません。拡張機能の保管庫はブラウザ自身の同期機能に乗り、デバイスを出る前に封印されます。",
-  "There is no Secure Enclave equivalent across four platforms, so the vault is passphrase-derived. The key is never written to disk — only the salt it was derived from.": "4 つのプラットフォームに共通する Secure Enclave 相当の仕組みはないため、保管庫の鍵はパスフレーズから導出します。鍵がディスクに書き込まれることはなく、保存されるのは導出に使ったソルトだけです。",
+  "There is no Secure Enclave equivalent across four platforms, so the vault is passphrase-derived. The key is never written to disk in usable form — only the salt it was derived from.": "4 つのプラットフォームに共通する Secure Enclave 相当の仕組みはないため、保管庫の鍵はパスフレーズから導出します。鍵が使える形でディスクに書き込まれることはなく、保存されるのは導出に使ったソルトだけです。",
   "this site": "このサイト",
   "THREAT MODEL": "脅威モデル",
   "THREE PLATFORMS": "3 つのプラットフォーム",
@@ -307,7 +307,7 @@
   "Windows 10+": "Windows 10 以降",
   "Windows and macOS builds are not code-signed yet. Verify checksums, or build from source.": "Windows と macOS のビルドはまだコード署名されていません。チェックサムを確認するか、ソースからビルドしてください。",
   "without the friction.": "手間なく。",
-  "You type the passphrase, or the OS keyring hands it over on a device where you chose to remember it. Nothing leaves the machine either way.": "パスフレーズを入力するか、記憶を選んだデバイスでは OS のキーリングが渡してくれます。どちらの場合も、マシンの外には何も出ていきません。",
+  "You type the passphrase, or let this device supply it if you turned that on: the OS keyring, Touch ID on a Mac, or a passkey in the browser. Touch ID and passkeys keep only an encrypted copy that needs your fingerprint or security key to open.": "パスフレーズは自分で入力するか、オンにしていればこのデバイスが渡します。OS のキーリング、Mac の Touch ID、ブラウザのパスキーのいずれかです。Touch ID とパスキーが保存するのは暗号化されたコピーだけで、開くには指紋またはセキュリティキーが必要です。",
   "Your secrets never leave the device.": "シークレットはデバイスから出ません。",
   "Zero telemetry": "テレメトリーなし",
   "zeroized on drop": "破棄時にゼロ化"

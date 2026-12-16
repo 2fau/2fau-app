@@ -1,5 +1,7 @@
 {
-  "_meta": { "review": "machine" },
+  "_meta": {
+    "review": "machine"
+  },
   "© 2026 2FAu · MIT licensed": "© 2026 2FAu · Лицензия MIT",
   "⌘⇧U (Ctrl+Shift+U) opens the full vault: search, copy, add, reorder — the same React UI the desktop app runs, not a cut-down build.": "⌘⇧U (Ctrl+Shift+U) открывает всё хранилище: поиск, копирование, добавление, сортировка — тот же интерфейс на React, что и в приложении для компьютера, а не урезанная сборка.",
   "⌘⇧U on macOS, Ctrl+Shift+U elsewhere, and rebindable to whatever you like. The choice is written beside the vault, so it survives updates.": "⌘⇧U на macOS, Ctrl+Shift+U в остальных системах, и переназначается как угодно. Выбор хранится рядом с хранилищем и сохраняется при обновлениях.",
@@ -271,7 +273,7 @@
   "THE WINDOW": "ОКНО",
   "The window starts hidden and is anchored to the tray icon each time it opens — below the menu bar on macOS, above the taskbar on Windows and Linux, and clamped so it never lands off-screen on a second monitor.": "Окно изначально скрыто и каждый раз привязывается к значку в трее — под строкой меню на macOS, над панелью задач в Windows и Linux, и ограничено так, что никогда не окажется за пределами экрана на втором мониторе.",
   "There is no 2FAu server and no account, so there is nothing to breach on our side. The extension's vault rides your browser's own sync, sealed before it leaves the device.": "Нет сервера 2FAu и нет аккаунта, поэтому взламывать на нашей стороне нечего. Хранилище расширения передаётся через синхронизацию самого браузера и шифруется ещё до того, как покинет устройство.",
-  "There is no Secure Enclave equivalent across four platforms, so the vault is passphrase-derived. The key is never written to disk — only the salt it was derived from.": "На четырёх платформах нет единого аналога Secure Enclave, поэтому хранилище выводится из парольной фразы. Ключ никогда не записывается на диск — только соль, из которой он был получен.",
+  "There is no Secure Enclave equivalent across four platforms, so the vault is passphrase-derived. The key is never written to disk in usable form — only the salt it was derived from.": "На четырёх платформах нет единого аналога Secure Enclave, поэтому хранилище выводится из парольной фразы. Ключ никогда не записывается на диск в пригодном для использования виде — только соль, из которой он был получен.",
   "this site": "этот сайт",
   "THREAT MODEL": "МОДЕЛЬ УГРОЗ",
   "THREE PLATFORMS": "ТРИ ПЛАТФОРМЫ",
@@ -305,7 +307,7 @@
   "Windows 10+": "Windows 10+",
   "Windows and macOS builds are not code-signed yet. Verify checksums, or build from source.": "Сборки для Windows и macOS пока не подписаны. Проверяйте контрольные суммы или собирайте из исходного кода.",
   "without the friction.": "без лишних усилий.",
-  "You type the passphrase, or the OS keyring hands it over on a device where you chose to remember it. Nothing leaves the machine either way.": "Вы вводите парольную фразу, или keyring ОС передаёт её на устройстве, где вы решили её запомнить. В любом случае ничего не покидает компьютер.",
+  "You type the passphrase, or let this device supply it if you turned that on: the OS keyring, Touch ID on a Mac, or a passkey in the browser. Touch ID and passkeys keep only an encrypted copy that needs your fingerprint or security key to open.": "Вы вводите парольную фразу, или её передаёт это устройство, если вы это включили: связка ключей ОС, Touch ID на Mac или ключ доступа в браузере. Touch ID и ключи доступа хранят только зашифрованную копию, для открытия которой нужен ваш отпечаток или ключ безопасности.",
   "Your secrets never leave the device.": "Ваши секреты никогда не покидают устройство.",
   "Zero telemetry": "Ноль телеметрии",
   "zeroized on drop": "обнуляется при освобождении"

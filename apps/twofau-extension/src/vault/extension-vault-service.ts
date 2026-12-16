@@ -18,12 +18,21 @@ import type {
   AdoptError,
   AdoptFailure,
   Capabilities,
+  QuickUnlockOutcome,
   StoredAccount,
   VaultDocument,
   VaultService,
 } from "@twofau/ui";
 import { algorithmArg, buildOtpauthUri } from "@twofau/ui";
-import { clearSessionKey, getSessionKey, setSessionKey, touchSessionKey } from "./session-key";
+import type { Passkey } from "./passkey";
+import {
+  clearSessionKey,
+  dropStaleSessionKey,
+  getSessionKey,
+  setSessionKey,
+  touchSessionKey,
+  wasPassphraseChanged,
+} from "./session-key";
 import { getTimeOffsetMs } from "./time-sync";
 import { VaultRepo, type VaultManifest, type VaultRepoPort } from "./vault-repo";
 
@@ -54,17 +63,36 @@ const MAX_MERGE_ATTEMPTS = 3;
  */
 export class ExtensionVaultService implements VaultService {
   private cached: { revision: number; doc: VaultDocument } | null = null;
+  private changedElsewhere = false;
+  readonly quickUnlock?: VaultService["quickUnlock"];
 
   private constructor(
     private readonly repo: VaultRepoPort,
+    private readonly passkey: Passkey | undefined,
     private vaultExists: boolean,
     private unlocked: boolean,
-  ) {}
+  ) {
+    if (passkey) {
+      this.quickUnlock = {
+        enabled: async () => ((await passkey.enrolled()) ? "passkey" : null),
+        unlock: () => this.unlockWithPasskey(passkey),
+      };
+    }
+  }
 
-  static async create(repo: VaultRepoPort = new VaultRepo()): Promise<ExtensionVaultService> {
+  static async create(
+    repo: VaultRepoPort = new VaultRepo(),
+    passkey?: Passkey,
+  ): Promise<ExtensionVaultService> {
     const vaultExists = await repo.hasVault();
     const unlocked = vaultExists && (await getSessionKey()) !== null;
-    return new ExtensionVaultService(repo, vaultExists, unlocked);
+    const service = new ExtensionVaultService(repo, passkey, vaultExists, unlocked);
+    // Holding a key is not the same as it opening the vault: find out now, so
+    // `isLocked` is true to its word. Any other failure is for the first real
+    // read to report.
+    if (unlocked) await service.read().catch(() => {});
+    service.changedElsewhere = await wasPassphraseChanged();
+    return service;
   }
 
   capabilities(): Capabilities {
@@ -81,7 +109,12 @@ export class ExtensionVaultService implements VaultService {
   async refreshLockState(): Promise<boolean> {
     this.unlocked = (await getSessionKey()) !== null;
     if (!this.unlocked) this.cached = null;
+    this.changedElsewhere = await wasPassphraseChanged();
     return !this.unlocked;
+  }
+
+  passphraseChanged(): boolean {
+    return this.changedElsewhere;
   }
 
   needsSetup(): boolean {
@@ -116,6 +149,44 @@ export class ExtensionVaultService implements VaultService {
     await setSessionKey(key);
     this.cached = { revision: loaded.manifest.revision, doc };
     this.unlocked = true;
+  }
+
+  private async unlockWithPasskey(passkey: Passkey): Promise<QuickUnlockOutcome> {
+    const loaded = await this.repo.load();
+    if (!loaded) return "failed";
+    const result = await passkey.unlock(loaded.manifest.salt);
+    if (result.outcome !== "unlocked") return result.outcome;
+    let doc: VaultDocument;
+    try {
+      doc = await openWithKey(loaded.blob, result.key);
+    } catch {
+      await passkey.remove();
+      return "stale";
+    }
+    await setSessionKey(result.key);
+    this.cached = { revision: loaded.manifest.revision, doc };
+    this.unlocked = true;
+    return "unlocked";
+  }
+
+  /** Let a passkey open this vault, authorized by the passphrase. False if the
+   * user cancels the browser's prompt. */
+  async enablePasskey(passphrase: string): Promise<boolean> {
+    if (!this.passkey) throw new Error("This vault lives in the desktop app.");
+    const loaded = await this.repo.load();
+    if (!loaded) throw new Error("There is no vault yet.");
+    const salt = await vaultSalt(loaded.blob);
+    const key = await deriveKey(passphrase, salt);
+    try {
+      await openWithKey(loaded.blob, key);
+    } catch (cause) {
+      throw new Error("Wrong passphrase.", { cause });
+    }
+    return this.passkey.enrol(key, salt);
+  }
+
+  async disablePasskey(): Promise<void> {
+    await this.passkey?.remove();
   }
 
   /** Forget the key and the decrypted copy. */
@@ -264,6 +335,9 @@ export class ExtensionVaultService implements VaultService {
     if (!result.ok) {
       throw new Error("The vault changed in another browser — reopen and try again.");
     }
+    // Wrapping the new key would take another prompt, which could be cancelled
+    // half-way through the change.
+    await this.disablePasskey();
     await setSessionKey(key);
     // The stored key is now the new one, so the cache has to move with it, or
     // this instance's next read would decrypt the new blob with the old key.
@@ -357,6 +431,7 @@ export class ExtensionVaultService implements VaultService {
     }
 
     await wipe();
+    await this.disablePasskey();
     await onWiped?.();
     await clearSessionKey();
     this.cached = null;
@@ -393,11 +468,36 @@ export class ExtensionVaultService implements VaultService {
 
     const loaded = await this.repo.load();
     if (!loaded) throw new Error("The vault is locked.");
-    const doc = await openWithKey(loaded.blob, key);
+    let doc: VaultDocument;
+    try {
+      doc = await openWithKey(loaded.blob, key);
+    } catch (cause) {
+      // A passphrase change in this browser saves the vault before the key, so
+      // the key may only have been a moment behind.
+      const latest = await getSessionKey();
+      if (latest !== null && latest !== key) return this.read();
+      return this.dropStaleKey(cause);
+    }
     // The torn-read fallback can serve an older generation than the manifest
     // we just read, so cache against the revision the blob actually came from.
     this.cached = { revision: loaded.manifest.revision, doc };
     return { doc: structuredClone(doc), manifest: loaded.manifest, key };
+  }
+
+  /** The key doesn't open the stored vault, so we are locked whatever the
+   * session says. */
+  private async dropStaleKey(cause?: unknown): Promise<never> {
+    this.cached = null;
+    this.unlocked = false;
+    if (this.repo.resalts) {
+      await clearSessionKey();
+      throw new Error("The desktop vault changed. Unlock again.", { cause });
+    }
+    await dropStaleSessionKey();
+    this.changedElsewhere = true;
+    throw new Error("The vault passphrase was changed in another browser. Unlock again.", {
+      cause,
+    });
   }
 
   /** Apply `change`, then commit with the revision guard from the spec. */
@@ -435,8 +535,7 @@ export class ExtensionVaultService implements VaultService {
         // A new salt means the passphrase was changed elsewhere. Our key can't
         // open that blob, and re-sealing under the old salt would lock the
         // other browser out of its own vault.
-        this.cached = null;
-        throw new Error("The vault passphrase was changed in another browser. Unlock again.");
+        return this.dropStaleKey();
       }
 
       // Another browser committed first: fold its document in and retry.

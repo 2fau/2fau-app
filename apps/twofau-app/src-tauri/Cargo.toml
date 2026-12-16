@@ -24,7 +24,6 @@ tauri-plugin-dialog = "2"
 tauri-plugin-global-shortcut = "2"
 tauri-plugin-autostart = "2"
 twofau-core = { path = "../../../crates/twofau-core" }
-keyring = "3"
 uuid = { version = "1", features = ["v4"] }
 getrandom = "0.2"
 dirs = "5"
@@ -42,6 +41,17 @@ backtrace = "0.3.77"
 minidump-processor = { version = "0.27", default-features = false }
 minidump-unwind = "0.27"
 futures-executor = "0.3.34"
+
+# Without a platform feature keyring compiles its mock store, which forgets
+# everything. The Linux set avoids a libdbus build dependency.
+[target.'cfg(target_os = "macos")'.dependencies]
+keyring = { version = "3", features = ["apple-native"] }
+
+[target.'cfg(target_os = "windows")'.dependencies]
+keyring = { version = "3", features = ["windows-native"] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+keyring = { version = "3", features = ["async-secret-service", "async-io", "crypto-rust"] }
 
 [dev-dependencies]
 tempfile = "3"

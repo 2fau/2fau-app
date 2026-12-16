@@ -1,7 +1,10 @@
 pub mod bridge;
 pub mod crash;
+pub mod device;
 pub mod native;
 pub mod time_sync;
+#[cfg(target_os = "macos")]
+mod touch_id;
 pub mod vault;
 
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -20,7 +23,7 @@ use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
 use tauri_plugin_positioner::{Position, WindowExt};
 use time_sync::TimeSync;
 use twofau_core::{Account, ParsedOtp};
-use vault::{fallback_vault_path, AppVault};
+use vault::{fallback_vault_path, AppVault, QuickUnlockOutcome, QuickUnlockStatus};
 
 /// Tray menu id for looking it up to rebuild after the vault changes.
 const TRAY_ID: &str = "main";
@@ -32,7 +35,7 @@ const DEFAULT_SHORTCUT: &str = "CmdOrCtrl+Shift+U";
 /// Filesystem location of the persisted summon accelerator (beside vault.dat).
 struct ShortcutPath(std::path::PathBuf);
 
-/// Set while a native file dialog is open. The popup hides on focus loss
+/// Set while a native dialog (file picker, Touch ID) is open. The popup hides on focus loss
 /// (menu-bar behaviour), but a save/open dialog steals focus — without this the
 /// window would hide and take the dialog with it, so the export/import silently
 /// aborts. The window-event handler skips hiding while this is set.
@@ -159,10 +162,9 @@ async fn unlock(
     app: AppHandle,
     vault: State<'_, Arc<AppVault>>,
     passphrase: String,
-    remember: bool,
 ) -> Result<(), String> {
     let v = vault.inner().clone();
-    tauri::async_runtime::spawn_blocking(move || v.unlock(passphrase, remember))
+    tauri::async_runtime::spawn_blocking(move || v.unlock(passphrase))
         .await
         .map_err(|e| e.to_string())??;
     refresh_tray(&app);
@@ -285,6 +287,68 @@ async fn change_passphrase(
     tauri::async_runtime::spawn_blocking(move || v.change_passphrase(&current, &next))
         .await
         .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+fn get_remember_passphrase(vault: State<Arc<AppVault>>) -> bool {
+    vault.remembers_passphrase()
+}
+
+// Off the main thread: the keyring may show its own permission prompt.
+#[tauri::command]
+async fn set_remember_passphrase(
+    vault: State<'_, Arc<AppVault>>,
+    dialog_open: State<'_, DialogOpen>,
+    enabled: bool,
+) -> Result<(), String> {
+    let _guard = DialogGuard::new(&dialog_open);
+    let v = vault.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || v.set_remember_passphrase(enabled))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+fn quick_unlock_status(vault: State<Arc<AppVault>>) -> QuickUnlockStatus {
+    vault.quick_unlock_status()
+}
+
+/// `reason` is the localized text of the system prompt. False if the user
+/// cancelled it.
+#[tauri::command]
+async fn enable_quick_unlock(
+    vault: State<'_, Arc<AppVault>>,
+    dialog_open: State<'_, DialogOpen>,
+    passphrase: String,
+    reason: String,
+) -> Result<bool, String> {
+    let _guard = DialogGuard::new(&dialog_open);
+    let v = vault.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || v.enable_quick_unlock(&passphrase, &reason))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+fn disable_quick_unlock(vault: State<Arc<AppVault>>) -> Result<(), String> {
+    vault.disable_quick_unlock()
+}
+
+// The system prompt takes focus, hence the guard: the popup hides on blur.
+#[tauri::command]
+async fn quick_unlock(
+    app: AppHandle,
+    vault: State<'_, Arc<AppVault>>,
+    dialog_open: State<'_, DialogOpen>,
+    reason: String,
+) -> Result<QuickUnlockOutcome, String> {
+    let _guard = DialogGuard::new(&dialog_open);
+    let v = vault.inner().clone();
+    let outcome = tauri::async_runtime::spawn_blocking(move || v.quick_unlock(&reason))
+        .await
+        .map_err(|e| e.to_string())??;
+    refresh_tray(&app);
+    Ok(outcome)
 }
 
 /// Decode a Google Authenticator `otpauth-migration://` export into accounts.
@@ -544,7 +608,7 @@ pub fn run() {
             let shortcut_path = vault_path.with_file_name("shortcut");
             app.manage(ShortcutPath(shortcut_path.clone()));
             app.manage(DialogOpen::default());
-            let vault = Arc::new(AppVault::new(vault_path));
+            let vault = Arc::new(AppVault::new(vault_path, device::Device::os()));
             app.manage(vault.clone());
 
             let bridge = BridgeController::new(vault.clone(), bridge_state_path);
@@ -644,6 +708,12 @@ pub fn run() {
             adopt_vault,
             delete_vault,
             change_passphrase,
+            get_remember_passphrase,
+            set_remember_passphrase,
+            quick_unlock_status,
+            enable_quick_unlock,
+            disable_quick_unlock,
+            quick_unlock,
             parse_migration,
             code,
             add_uri,

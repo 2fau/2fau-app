@@ -35,7 +35,7 @@ const t = getT(Astro.currentLocale).t;
                   data-pencil-name="Keys Note"
                   class="text-[14.5px]/[24px] box-border w-full max-w-[430px] shrink-0 text-[#98989D] font-[Inter,system-ui,sans-serif] font-normal text-left"
                 >
-                  {t("There is no Secure Enclave equivalent across four platforms, so the vault is passphrase-derived. The key is never written to disk — only the salt it was derived from.")}
+                  {t("There is no Secure Enclave equivalent across four platforms, so the vault is passphrase-derived. The key is never written to disk in usable form — only the salt it was derived from.")}
                 </div>
               </div>
               <div
@@ -89,7 +89,7 @@ const t = getT(Astro.currentLocale).t;
                       data-pencil-name="Step Body"
                       class="text-[14px]/[23px] box-border [flex:1_1_0] text-[#98989D] font-[Inter,system-ui,sans-serif] font-normal text-left"
                     >
-                      {t("You type the passphrase, or the OS keyring hands it over on a device where you chose to remember it. Nothing leaves the machine either way.")}
+                      {t("You type the passphrase, or let this device supply it if you turned that on: the OS keyring, Touch ID on a Mac, or a passkey in the browser. Touch ID and passkeys keep only an encrypted copy that needs your fingerprint or security key to open.")}
                     </div>
                   </div>
                 </div>

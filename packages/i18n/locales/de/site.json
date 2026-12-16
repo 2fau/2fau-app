@@ -273,7 +273,7 @@
   "THE WINDOW": "DAS FENSTER",
   "The window starts hidden and is anchored to the tray icon each time it opens — below the menu bar on macOS, above the taskbar on Windows and Linux, and clamped so it never lands off-screen on a second monitor.": "Das Fenster startet versteckt und wird bei jedem Öffnen am Tray-Symbol verankert — unter der Menüleiste auf macOS, über der Taskleiste auf Windows und Linux, und so begrenzt, dass es auf einem zweiten Monitor nie außerhalb des Bildschirms landet.",
   "There is no 2FAu server and no account, so there is nothing to breach on our side. The extension's vault rides your browser's own sync, sealed before it leaves the device.": "Es gibt keinen 2FAu-Server und kein Konto, also gibt es bei uns nichts zu knacken. Der Tresor der Erweiterung reist über die browsereigene Synchronisierung — versiegelt, bevor er das Gerät verlässt.",
-  "There is no Secure Enclave equivalent across four platforms, so the vault is passphrase-derived. The key is never written to disk — only the salt it was derived from.": "Über vier Plattformen hinweg gibt es kein Gegenstück zur Secure Enclave, daher wird der Tresorschlüssel aus der Passphrase abgeleitet. Der Schlüssel wird nie auf die Festplatte geschrieben — nur der Salt, aus dem er abgeleitet wurde.",
+  "There is no Secure Enclave equivalent across four platforms, so the vault is passphrase-derived. The key is never written to disk in usable form — only the salt it was derived from.": "Über vier Plattformen hinweg gibt es kein Gegenstück zur Secure Enclave, daher wird der Tresorschlüssel aus der Passphrase abgeleitet. Der Schlüssel wird nie in nutzbarer Form auf die Festplatte geschrieben — nur der Salt, aus dem er abgeleitet wurde.",
   "this site": "diese Website",
   "THREAT MODEL": "BEDROHUNGSMODELL",
   "THREE PLATFORMS": "DREI PLATTFORMEN",
@@ -307,7 +307,7 @@
   "Windows 10+": "Windows 10+",
   "Windows and macOS builds are not code-signed yet. Verify checksums, or build from source.": "Builds für Windows und macOS sind noch nicht code-signiert. Prüfe die Prüfsummen oder baue aus dem Quellcode.",
   "without the friction.": "ohne Reibung.",
-  "You type the passphrase, or the OS keyring hands it over on a device where you chose to remember it. Nothing leaves the machine either way.": "Du tippst die Passphrase ein, oder der Schlüsselbund des Betriebssystems reicht sie weiter — auf einem Gerät, auf dem du sie merken lässt. So oder so verlässt nichts den Rechner.",
+  "You type the passphrase, or let this device supply it if you turned that on: the OS keyring, Touch ID on a Mac, or a passkey in the browser. Touch ID and passkeys keep only an encrypted copy that needs your fingerprint or security key to open.": "Du tippst die Passphrase ein, oder dieses Gerät liefert sie, wenn du das eingeschaltet hast: über den Schlüsselbund des Betriebssystems, Touch ID auf dem Mac oder einen Passkey im Browser. Touch ID und Passkeys bewahren nur eine verschlüsselte Kopie auf, die sich nur mit deinem Fingerabdruck oder Sicherheitsschlüssel öffnen lässt.",
   "Your secrets never leave the device.": "Deine Secrets verlassen nie das Gerät.",
   "Zero telemetry": "Null Telemetrie",
   "zeroized on drop": "beim Freigeben genullt"

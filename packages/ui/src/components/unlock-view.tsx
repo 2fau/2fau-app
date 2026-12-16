@@ -1,18 +1,56 @@
-import { type FormEvent, useState } from "react";
+import { Fingerprint, KeyRound } from "lucide-react";
+import { type FormEvent, useEffect, useState } from "react";
 import { useT } from "@twofau/i18n/react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { AppIcon } from "@/components/ui/logo";
+import type { QuickUnlockMethod } from "@/core/vault-service";
 import { useVault } from "@/state/vault-provider";
 
 /** Net-new screen (no Swift equivalent): passphrase unlock, since the
  * cross-platform root of trust is a passphrase, not the Secure Enclave. */
 export function UnlockView() {
   const { t } = useT();
-  const { unlock } = useVault();
+  const { service, unlock, quickUnlock } = useVault();
   const [passphrase, setPassphrase] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [method, setMethod] = useState<QuickUnlockMethod | null>(null);
+
+  useEffect(() => {
+    void service.quickUnlock?.enabled().then(setMethod, () => {});
+  }, [service]);
+
+  // Only ever from the button: a popup opened by accident must not raise a
+  // system prompt.
+  async function submitQuick() {
+    setBusy(true);
+    setError(null);
+    try {
+      const outcome = await quickUnlock();
+      if (outcome === "failed") {
+        setError(t("That didn’t work. Try again or enter your passphrase."));
+      } else if (outcome === "gone") {
+        setMethod(null);
+        setError(
+          t("Quick unlock no longer works on this device and was turned off. Enter your passphrase."),
+        );
+      } else if (outcome === "stale") {
+        setMethod(null);
+        setError(
+          t("The passphrase was changed, so quick unlock was turned off. Enter the new passphrase."),
+        );
+      }
+    } catch (err) {
+      setError(
+        t("Could not unlock: {error}", {
+          error: err instanceof Error ? err.message : String(err),
+        }),
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -43,7 +81,9 @@ export function UnlockView() {
             2FA<span style={{ color: "var(--primary)" }}>u</span>
           </span>
           <p className="text-[12px] text-muted-foreground">
-            {t("Enter your passphrase to unlock")}
+            {service.passphraseChanged?.()
+              ? t("The passphrase was changed elsewhere. Enter the new one.")
+              : t("Enter your passphrase to unlock")}
           </p>
         </div>
       </div>
@@ -61,7 +101,9 @@ export function UnlockView() {
           }}
         />
         {error && (
-          <p className="text-center text-[11px] text-destructive">{error}</p>
+          <p role="alert" className="text-center text-[11px] text-destructive">
+            {error}
+          </p>
         )}
         <Button
           type="submit"
@@ -70,6 +112,18 @@ export function UnlockView() {
         >
           {busy ? t("Unlocking…") : t("Unlock")}
         </Button>
+        {method && (
+          <Button
+            type="button"
+            variant="outline"
+            className="w-full"
+            disabled={busy}
+            onClick={() => void submitQuick()}
+          >
+            {method === "touch-id" ? <Fingerprint /> : <KeyRound />}
+            {method === "touch-id" ? t("Unlock with Touch ID") : t("Unlock with a passkey")}
+          </Button>
+        )}
       </div>
     </form>
   );

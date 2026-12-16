@@ -16,6 +16,8 @@ import {
   pairBridge,
   pingBridge,
 } from "../bridge/connection";
+import { readSyncMismatch } from "../background/sync-engine";
+import { Passkey } from "../vault/passkey";
 import { type BridgeMode, readSettings, writeSettings } from "../vault/settings";
 import { clearSessionKey } from "../vault/session-key";
 import { downloadBlob, readFileBytes } from "../vault/transfer";
@@ -36,9 +38,10 @@ function syncSummary(mode: BridgeMode, t: T): string {
   return t("This browser");
 }
 
+/** The vault the popup shows, whichever mode and storage area are selected. */
 async function vaultService() {
-  const { ExtensionVaultService } = await import("../vault/extension-vault-service");
-  return ExtensionVaultService.create();
+  const { createVaultService } = await import("../vault/backend");
+  return createVaultService();
 }
 
 /** The browser-owned summon shortcut (rebindable only at
@@ -83,6 +86,18 @@ export function OptionsView() {
               await deleteLocalVault(passphrase, vaultService);
               // The vault is gone; come back up on the first-run wizard.
               window.location.reload();
+            },
+      quickUnlock:
+        mode === null || mode === "client"
+          ? undefined
+          : {
+              method: "passkey",
+              status: async () => ({
+                available: await Passkey.available(),
+                enabled: (await (await vaultService()).quickUnlock?.enabled()) != null,
+              }),
+              enable: async (passphrase) => (await vaultService()).enablePasskey(passphrase),
+              disable: async () => (await vaultService()).disablePasskey(),
             },
       autoLock: {
         get: async () => (await readSettings()).autoLockMinutes,
@@ -139,8 +154,17 @@ function SyncScreen({ onModeChange }: { onModeChange: (m: BridgeMode) => void })
   const [code, setCode] = useState("");
   const [usage, setUsage] = useState<SyncUsage | null>(null);
   const [conn, setConn] = useState<{ paired: boolean; reachable: boolean } | null>(null);
+  const [mismatch, setMismatch] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  // The worker syncs every minute, so the state can change while this is open.
+  useEffect(() => {
+    const load = () => void readSyncMismatch().then(setMismatch);
+    load();
+    chrome.storage.onChanged.addListener(load);
+    return () => chrome.storage.onChanged.removeListener(load);
+  }, []);
 
   async function refreshConn() {
     const token = await getBridgeToken();
@@ -242,7 +266,8 @@ function SyncScreen({ onModeChange }: { onModeChange: (m: BridgeMode) => void })
               onChange={(e) => {
                 const area = e.target.checked ? "sync" : "local";
                 setStorageArea(area);
-                void writeSettings({ storageArea: area });
+                // Each area holds its own vault, under its own key.
+                void writeSettings({ storageArea: area }).then(clearSessionKey);
               }}
             />
             {t("Sync across my Chrome profile")}
@@ -306,6 +331,11 @@ function SyncScreen({ onModeChange }: { onModeChange: (m: BridgeMode) => void })
         </SettingsGroup>
       )}
 
+      {mode === "sync" && mismatch && (
+        <p role="alert" className="px-1 text-[11px] text-destructive">
+          {t("Not syncing: this browser and the desktop app have different passphrases. Change one of them so both are the same.")}
+        </p>
+      )}
       {status && <p className="px-1 text-[11px] text-muted-foreground">{status}</p>}
       {error && <p className="px-1 text-[11px] text-destructive">{error}</p>}
     </>

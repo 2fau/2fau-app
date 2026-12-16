@@ -1,11 +1,12 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { openUrl } from "@tauri-apps/plugin-opener";
-import type { CrashReport, SettingsBackend } from "@twofau/ui";
+import type { CrashReport, SettingsBackend, Translator } from "@twofau/ui";
 import { BridgeSettings } from "./bridge-settings";
 import { getAutoLockMinutes, setAutoLockMinutes } from "./auto-lock";
 import { getQuickCopy, setQuickCopy } from "./hotkeys";
 import { getLocale, setLocale } from "./locale";
+import { type QuickUnlockStatus, touchIdReason } from "./tauri-vault-service";
 
 /** External links surfaced in Settings. Edit these to point at the real repo. */
 const LINKS = {
@@ -16,7 +17,7 @@ const LINKS = {
 
 /** The desktop's SettingsBackend: vault ops are Tauri commands (secrets stay in
  * Rust), auto-lock is the webview watchdog, and Sync is the bridge panel. */
-export function tauriSettingsBackend(version: string): SettingsBackend {
+export function tauriSettingsBackend(version: string, tr: Translator): SettingsBackend {
   return {
     version,
     links: LINKS,
@@ -32,6 +33,17 @@ export function tauriSettingsBackend(version: string): SettingsBackend {
       // Rust now reports no vault; reload so the webview re-bootstraps into the
       // first-run wizard instead of showing a settings screen over nothing.
       window.location.reload();
+    },
+    quickUnlock: {
+      method: "touch-id",
+      status: () => invoke<QuickUnlockStatus>("quick_unlock_status"),
+      enable: (passphrase) =>
+        invoke<boolean>("enable_quick_unlock", { passphrase, reason: touchIdReason(tr) }),
+      disable: () => invoke("disable_quick_unlock"),
+    },
+    rememberPassphrase: {
+      get: () => invoke<boolean>("get_remember_passphrase"),
+      set: (enabled) => invoke("set_remember_passphrase", { enabled }),
     },
     autoLock: {
       get: async () => getAutoLockMinutes(),

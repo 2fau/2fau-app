@@ -3,18 +3,20 @@ import {
   Clock,
   // Code2,
   Download,
+  Fingerprint,
   Globe,
   Info,
   Keyboard,
   KeyRound,
   Languages,
+  LockOpen,
   // MessageSquare,
   Power,
   RefreshCw,
   Trash2,
   Upload,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useT } from "@twofau/i18n/react";
 import { LOCALE_NAMES, SUPPORTED_LOCALES } from "@twofau/i18n";
 import { HotkeyRecorder } from "@/components/hotkey-recorder";
@@ -24,6 +26,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Toggle } from "@/components/ui/toggle";
 import { AUTO_LOCK_OPTIONS, type SettingsBackend } from "@/core/settings";
+import type { QuickUnlockMethod } from "@/core/vault-service";
 import {
   DEFAULT_SUMMON,
   formatChord,
@@ -42,13 +45,18 @@ type Screen =
   | "sync"
   | "about"
   | "hotkeys"
-  | "language";
+  | "language"
+  | "quickunlock";
 
 type Translator = ReturnType<typeof useT>;
 
 function lockLabel(minutes: number, tr: Translator): string {
   if (minutes === 0) return tr.t("Never");
   return tr.plural(minutes, { one: "1 minute", other: "{count} minutes" }, { count: minutes });
+}
+
+function methodLabel(method: QuickUnlockMethod, { t }: Translator): string {
+  return method === "touch-id" ? t("Unlock with Touch ID") : t("Unlock with a passkey");
 }
 
 /** The shared iPhone-Settings-style screen: inset-grouped sections with drill-in
@@ -84,6 +92,11 @@ export function SettingsView({
 
   }, [backend]);
 
+  if (screen === "quickunlock" && backend.quickUnlock) {
+    return (
+      <EnableQuickUnlockScreen quickUnlock={backend.quickUnlock} onBack={() => setScreen("main")} />
+    );
+  }
   if (screen === "password") {
     return <ChangePasswordScreen backend={backend} onBack={() => setScreen("main")} />;
   }
@@ -164,6 +177,8 @@ export function SettingsView({
           onClick={() => setScreen("password")}
         />
       </SettingsGroup>
+
+      <UnlockSettings backend={backend} onEnable={() => setScreen("quickunlock")} />
 
       <SettingsGroup header={t("Preferences")}>
         <SettingsRow
@@ -271,6 +286,161 @@ export function SettingsView({
   );
 }
 
+/** The ways to open the vault without typing the passphrase. Each row shows only
+ * where the host supplies it. */
+function UnlockSettings({
+  backend,
+  onEnable,
+}: {
+  backend: SettingsBackend;
+  onEnable: () => void;
+}) {
+  const tr = useT();
+  const { t } = tr;
+  const { quickUnlock, rememberPassphrase } = backend;
+  const [quick, setQuick] = useState<{ available: boolean; enabled: boolean } | null>(null);
+  const [remember, setRemember] = useState<boolean | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [ok, setOk] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    await Promise.all([
+      quickUnlock?.status().then(setQuick, () => {}),
+      rememberPassphrase?.get().then(setRemember, () => {}),
+    ]);
+  }, [quickUnlock, rememberPassphrase]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  // Reads both back after every change: the host may refuse it, and on the
+  // desktop turning one on turns the other off.
+  async function change(work: () => Promise<void>, done?: string) {
+    setBusy(true);
+    setOk(null);
+    setError(null);
+    try {
+      await work();
+      setOk(done ?? null);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    }
+    await load();
+    setBusy(false);
+  }
+
+  const showQuick = quickUnlock && quick?.available;
+  if (!showQuick && !rememberPassphrase) return null;
+
+  return (
+    <>
+      <SettingsGroup
+        header={t("Unlocking")}
+        footer={
+          rememberPassphrase &&
+          t("Remembering keeps the passphrase in the system keyring and opens the vault when the app starts.")
+        }
+      >
+        {showQuick && (
+          <SettingsRow
+            icon={quickUnlock.method === "touch-id" ? <Fingerprint /> : <KeyRound />}
+            iconBg="#ff375f"
+            label={methodLabel(quickUnlock.method, tr)}
+            trailing={
+              <Toggle
+                aria-label={methodLabel(quickUnlock.method, tr)}
+                pressed={quick.enabled}
+                disabled={busy}
+                onPressedChange={(on) => {
+                  if (on) return onEnable();
+                  void change(
+                    quickUnlock.disable,
+                    quickUnlock.method === "passkey"
+                      ? t("Turned off. You can also delete the passkey in your system’s passkey settings.")
+                      : undefined,
+                  );
+                }}
+              >
+                {quick.enabled ? t("On") : t("Off")}
+              </Toggle>
+            }
+          />
+        )}
+        {rememberPassphrase && (
+          <SettingsRow
+            icon={<LockOpen />}
+            iconBg="#64d2ff"
+            label={t("Remember Passphrase")}
+            trailing={
+              <Toggle
+                aria-label={t("Remember Passphrase")}
+                pressed={remember ?? false}
+                disabled={busy || remember == null}
+                onPressedChange={(on) => void change(() => rememberPassphrase.set(on))}
+              >
+                {remember ? t("On") : t("Off")}
+              </Toggle>
+            }
+          />
+        )}
+      </SettingsGroup>
+      <Status ok={ok} error={error} />
+    </>
+  );
+}
+
+/** Turning quick unlock on takes the passphrase, so nobody can add their own
+ * finger or key to a panel left unlocked. */
+function EnableQuickUnlockScreen({
+  quickUnlock,
+  onBack,
+}: {
+  quickUnlock: NonNullable<SettingsBackend["quickUnlock"]>;
+  onBack: () => void;
+}) {
+  const tr = useT();
+  const { t } = tr;
+  const [passphrase, setPassphrase] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function submit() {
+    setBusy(true);
+    setError(null);
+    try {
+      if (await quickUnlock.enable(passphrase)) onBack();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <SettingsPage title={methodLabel(quickUnlock.method, tr)} onBack={onBack}>
+      <SettingsGroup
+        footer={t("Works on this device only. Your passphrase still opens the vault, and you still need it to change the passphrase or delete the vault.")}
+      >
+        <div className="flex flex-col gap-2 p-3">
+          <Input
+            type="password"
+            autoFocus
+            placeholder={t("Current passphrase")}
+            value={passphrase}
+            onChange={(e) => setPassphrase(e.target.value)}
+          />
+          <Button disabled={busy || passphrase.length === 0} onClick={() => void submit()}>
+            {busy ? t("Waiting for confirmation…") : t("Turn On")}
+          </Button>
+        </div>
+      </SettingsGroup>
+      <Status error={error} />
+    </SettingsPage>
+  );
+}
+
 /** Deleting is gated on the passphrase, not on the app being unlocked: an
  * unlocked panel left on a desk should not be wipeable by whoever walks past. */
 function DeleteVaultScreen({
@@ -374,11 +544,21 @@ function ChangePasswordScreen({
     setOk(null);
     setError(null);
     try {
+      const quickUnlockOn = async () => {
+        const status = await backend.quickUnlock?.status().catch(() => null);
+        return status?.enabled ?? false;
+      };
+      const before = await quickUnlockOn();
       await backend.changePassphrase(current, next);
+      const turnedOff = before && !(await quickUnlockOn());
       setCurrent("");
       setNext("");
       setConfirm("");
-      setOk(t("Passphrase changed."));
+      setOk(
+        turnedOff
+          ? t("Passphrase changed. Quick unlock was turned off; turn it on again in Settings.")
+          : t("Passphrase changed."),
+      );
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {

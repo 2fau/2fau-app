@@ -17,6 +17,14 @@ export interface AddManualFields {
   type: "totp" | "hotp" | "steam";
 }
 
+/** How this host opens a vault without the passphrase being typed. */
+export type QuickUnlockMethod = "touch-id" | "passkey";
+
+/** `failed` may work on a retry. After `gone` (the authenticator no longer
+ * works) and `stale` (the passphrase was changed elsewhere) the host has turned
+ * quick unlock off. */
+export type QuickUnlockOutcome = "unlocked" | "cancelled" | "failed" | "gone" | "stale";
+
 /**
  * The only backend the UI talks to. Implemented in-memory by
  * `MockVaultService`, over Tauri IPC by the desktop app, and over WASM +
@@ -56,4 +64,15 @@ export interface VaultService {
    * (trusted time − local time, from a network time sync). Optional: hosts
    * without time-sync omit it and the UI falls back to the raw local clock. */
   getTimeOffsetMs?(): Promise<number>;
+  /** True when the vault locked because its passphrase was changed elsewhere, so
+   * the unlock screen can say why. Optional: the desktop owns its vault. */
+  passphraseChanged?(): boolean;
+  /** Unlock with the device's authenticator instead of the passphrase. Omitted
+   * by hosts without one. */
+  quickUnlock?: {
+    /** The method the user turned on here, or null. */
+    enabled(): Promise<QuickUnlockMethod | null>;
+    /** Shows the system prompt. */
+    unlock(): Promise<QuickUnlockOutcome>;
+  };
 }

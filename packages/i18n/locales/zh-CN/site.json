@@ -273,7 +273,7 @@
   "THE WINDOW": "窗口",
   "The window starts hidden and is anchored to the tray icon each time it opens — below the menu bar on macOS, above the taskbar on Windows and Linux, and clamped so it never lands off-screen on a second monitor.": "窗口启动时处于隐藏状态，每次打开都会锚定到托盘图标——macOS 上位于菜单栏下方，Windows 和 Linux 上位于任务栏上方，并会限制在屏幕范围内，即使在第二台显示器上也不会跑出屏幕。",
   "There is no 2FAu server and no account, so there is nothing to breach on our side. The extension's vault rides your browser's own sync, sealed before it leaves the device.": "没有 2FAu 服务器，也没有账号，因此我们这边没有任何可被攻破的东西。扩展的保险库借助浏览器自带的同步功能传输，并在离开设备前完成加密。",
-  "There is no Secure Enclave equivalent across four platforms, so the vault is passphrase-derived. The key is never written to disk — only the salt it was derived from.": "四个平台上并没有统一的类似 Secure Enclave 的机制，因此保险库的密钥由口令派生。密钥从不写入磁盘——写入的只有用于派生它的盐值。",
+  "There is no Secure Enclave equivalent across four platforms, so the vault is passphrase-derived. The key is never written to disk in usable form — only the salt it was derived from.": "四个平台上并没有统一的类似 Secure Enclave 的机制，因此保险库的密钥由口令派生。密钥从不以可用形式写入磁盘——写入的只有用于派生它的盐值。",
   "this site": "此网站",
   "THREAT MODEL": "威胁模型",
   "THREE PLATFORMS": "三大平台",
@@ -307,7 +307,7 @@
   "Windows 10+": "Windows 10+",
   "Windows and macOS builds are not code-signed yet. Verify checksums, or build from source.": "Windows 和 macOS 构建版本尚未进行代码签名。请校验校验和，或从源码构建。",
   "without the friction.": "毫无阻碍。",
-  "You type the passphrase, or the OS keyring hands it over on a device where you chose to remember it. Nothing leaves the machine either way.": "你手动输入口令，或者在你选择记住口令的设备上由系统钥匙串自动提供。无论哪种方式，都不会有任何数据离开本机。",
+  "You type the passphrase, or let this device supply it if you turned that on: the OS keyring, Touch ID on a Mac, or a passkey in the browser. Touch ID and passkeys keep only an encrypted copy that needs your fingerprint or security key to open.": "你可以输入口令，也可以在开启后由此设备提供：系统密钥环、Mac 上的触控 ID，或浏览器中的通行密钥。触控 ID 和通行密钥只保存一份加密副本，需要你的指纹或安全密钥才能打开。",
   "Your secrets never leave the device.": "你的密钥从不离开设备。",
   "Zero telemetry": "零遥测",
   "zeroized on drop": "释放时清零"

@@ -1,7 +1,12 @@
 import { base32Decode, hotp, newId, nowMs, parseOtpauth, totp } from "@twofau/core-wasm";
 import { algorithmArg } from "@/lib/format";
 import { buildOtpauthUri } from "@/lib/otpauth";
-import type { AddManualFields, Capabilities, VaultService } from "./vault-service";
+import type {
+  AddManualFields,
+  Capabilities,
+  QuickUnlockMethod,
+  VaultService,
+} from "./vault-service";
 import type { Account, StoredAccount, VaultDocument } from "./types";
 
 export interface MockOptions {
@@ -10,6 +15,8 @@ export interface MockOptions {
   /** Show the passphrase-setup screen (first run) instead of unlock. */
   needsSetup?: boolean;
   capabilities?: Partial<Capabilities>;
+  /** Offer this quick-unlock method; its prompt always succeeds. */
+  quickUnlock?: QuickUnlockMethod;
 }
 
 /**
@@ -22,12 +29,23 @@ export class MockVaultService implements VaultService {
   private locked: boolean;
   private setup: boolean;
   private caps: Capabilities;
+  readonly quickUnlock?: VaultService["quickUnlock"];
 
   constructor(opts: MockOptions = {}) {
     this.doc = { entries: opts.seed ?? [], tombstones: [] };
     this.locked = !(opts.startUnlocked ?? true);
     this.setup = opts.needsSetup ?? false;
     this.caps = { scanScreen: false, qrImage: true, paste: true, ...opts.capabilities };
+    const method = opts.quickUnlock;
+    if (method) {
+      this.quickUnlock = {
+        enabled: async () => method,
+        unlock: async () => {
+          this.locked = false;
+          return "unlocked";
+        },
+      };
+    }
   }
 
   capabilities(): Capabilities {

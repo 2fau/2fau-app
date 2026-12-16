@@ -1,6 +1,11 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import type { Account } from "@/core/types";
-import type { AddManualFields, Capabilities, VaultService } from "@/core/vault-service";
+import type {
+  AddManualFields,
+  Capabilities,
+  QuickUnlockOutcome,
+  VaultService,
+} from "@/core/vault-service";
 import { useNow } from "@/hooks/use-now";
 
 interface VaultContextValue {
@@ -13,6 +18,8 @@ interface VaultContextValue {
   codes: Record<string, string>;
   now: number;
   unlock: (passphrase: string) => Promise<void>;
+  /** Unlock with the device's authenticator. Only where the service has one. */
+  quickUnlock: () => Promise<QuickUnlockOutcome>;
   /** Lock the vault, returning to the unlock screen. */
   lock: () => Promise<void>;
   addUri: (uri: string) => Promise<Account>;
@@ -136,6 +143,15 @@ export function VaultProvider({
       await service.unlock(passphrase);
       setLocked(false);
       await refresh();
+    },
+    quickUnlock: async () => {
+      if (!service.quickUnlock) throw new Error("quick unlock is not supported here");
+      const outcome = await service.quickUnlock.unlock();
+      if (outcome === "unlocked") {
+        setLocked(false);
+        await refresh();
+      }
+      return outcome;
     },
     lock: async () => {
       await service.lock();

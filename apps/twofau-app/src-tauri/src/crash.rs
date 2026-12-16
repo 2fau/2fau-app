@@ -442,6 +442,7 @@ mod tests {
 
     #[test]
     fn hook_records_background_thread_panic_without_secrets() {
+        use crate::device::Device;
         use crate::vault::AppVault;
         const SECRET: &str = "JBSWY3DPEHPK3PXP";
         const LABEL: &str = "SecretLabelXyz";
@@ -451,8 +452,8 @@ mod tests {
 
         // An unlocked vault holding a known secret is in scope during the panic.
         let vdir = tempdir().unwrap();
-        let vault = AppVault::new(vdir.path().join("vault.dat"));
-        vault.unlock("correct-horse-battery".into(), false).unwrap();
+        let vault = AppVault::new(vdir.path().join("vault.dat"), Device::in_memory());
+        vault.unlock("correct-horse-battery".into()).unwrap();
         vault
             .add_uri(&format!(
                 "otpauth://totp/Acme:{LABEL}?secret={SECRET}&issuer=Acme"

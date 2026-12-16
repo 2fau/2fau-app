@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import type { QuickUnlockMethod } from "@/core/vault-service";
 import type { QuickCopyConfig } from "@/lib/hotkeys";
 
 /** External links surfaced in the second settings section. */
@@ -56,6 +57,22 @@ export interface SettingsBackend {
   locale: {
     get: () => Promise<string>;
     set: (locale: string) => Promise<void>;
+  };
+  /** Turn the authenticator unlock on and off. Omitted where the host has none;
+   * `available` is false where this machine can't do it, and the row is hidden. */
+  quickUnlock?: {
+    method: QuickUnlockMethod;
+    status: () => Promise<{ available: boolean; enabled: boolean }>;
+    /** Checks `passphrase`, then shows the system prompt. Resolves false if the
+     * user cancels it. */
+    enable: (passphrase: string) => Promise<boolean>;
+    disable: () => Promise<void>;
+  };
+  /** Keep the passphrase in the OS keyring and unlock silently at launch.
+   * Desktop-only. */
+  rememberPassphrase?: {
+    get: () => Promise<boolean>;
+    set: (enabled: boolean) => Promise<void>;
   };
   /** Launch-on-login toggle. Desktop-only; omitted where the platform can't
    * self-register at startup (e.g. the browser extension). */

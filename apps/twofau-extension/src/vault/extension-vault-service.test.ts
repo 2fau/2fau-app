@@ -2,7 +2,7 @@ import type { Account } from "@twofau/ui";
 import { beforeEach, describe, expect, it } from "vitest";
 import { installFakeChrome } from "../test/fake-chrome";
 import { ExtensionVaultService } from "./extension-vault-service";
-import { clearSessionKey, getSessionKey } from "./session-key";
+import { clearSessionKey, getSessionKey, setSessionKey } from "./session-key";
 import { type SaveResult, VaultRepo } from "./vault-repo";
 
 const PASSPHRASE = "correct-horse-battery";
@@ -228,6 +228,73 @@ describe("ExtensionVaultService", () => {
     const accounts = await final.list();
     expect(accounts.map((a) => a.id).sort()).toEqual([mine.id, theirs?.id].sort());
     expect(accounts.find((a) => a.id === mine.id)?.label).toBe("mine-renamed");
+  });
+
+  // What another browser on the profile does to us: the vault moves to the new
+  // passphrase while this browser's session still holds the old key.
+  async function changedElsewhere() {
+    const service = await freshService();
+    await service.unlock(PASSPHRASE);
+    await service.addUri(URI);
+    const oldKey = (await getSessionKey()) as string;
+    await service.changePassphrase(PASSPHRASE, "next-passphrase");
+    await setSessionKey(oldKey);
+  }
+
+  it("locks, and says why, when the passphrase was changed in another browser", async () => {
+    await changedElsewhere();
+
+    const service = await freshService();
+    expect(service.isLocked()).toBe(true);
+    expect(await getSessionKey()).toBeNull();
+    // The worker usually notices first, so a later popup has to know as well.
+    const popup = await freshService();
+    expect(popup.passphraseChanged()).toBe(true);
+
+    await popup.unlock("next-passphrase");
+    expect(await popup.list()).toHaveLength(1);
+    expect((await freshService()).passphraseChanged()).toBe(false);
+  });
+
+  it("locks an open view when the passphrase changes under it", async () => {
+    const open = await freshService();
+    await open.unlock(PASSPHRASE);
+    await changedElsewhere();
+    await expect(open.list()).rejects.toThrow(/changed in another browser/i);
+    expect(open.isLocked()).toBe(true);
+    expect(await open.refreshLockState()).toBe(true);
+    expect(open.passphraseChanged()).toBe(true);
+  });
+
+  it("waits for the key when this browser is the one changing the passphrase", async () => {
+    await changedElsewhere();
+    const oldKey = (await getSessionKey()) as string;
+    const { deriveKey, vaultSalt } = await import("@twofau/core-wasm");
+    const blob = (await new VaultRepo().load())?.blob as Uint8Array;
+    const newKey = await deriveKey("next-passphrase", await vaultSalt(blob));
+
+    // The vault is saved first and the key a moment later: a reader in between
+    // must not throw the new key away.
+    class SlowRepo extends VaultRepo {
+      override async load() {
+        const loaded = await super.load();
+        if ((await getSessionKey()) === oldKey) await setSessionKey(newKey);
+        return loaded;
+      }
+    }
+    const service = await freshService(new SlowRepo());
+    expect(service.isLocked()).toBe(false);
+    expect(await getSessionKey()).toBe(newKey);
+  });
+
+  it("does not blame a passphrase change when the desktop re-salted its vault", async () => {
+    await changedElsewhere();
+    class DesktopRepo extends VaultRepo {
+      readonly resalts = true;
+    }
+    const service = await freshService(new DesktopRepo());
+    expect(service.isLocked()).toBe(true);
+    expect(service.passphraseChanged()).toBe(false);
   });
 
   // Codes are recomputed for every account on every tick. Decrypting the whole

@@ -5,7 +5,7 @@ import { bytesToB64 } from "../vault/base64";
 import { setSessionKey } from "../vault/session-key";
 import { writeSettings } from "../vault/settings";
 import { VaultRepo } from "../vault/vault-repo";
-import { syncOnce } from "./sync-engine";
+import { readSyncMismatch, syncOnce } from "./sync-engine";
 
 const PASS = "correct-horse-battery";
 const SECRET = "JBSWY3DPEHPK3PXP";
@@ -98,6 +98,35 @@ describe("syncOnce", () => {
     const loaded = await new VaultRepo("sync").load();
     const doc = await openWithKey(loaded?.blob as Uint8Array, key);
     expect(doc.entries.map((e) => e.account.issuer).sort()).toEqual(["Local", "Remote"]);
+  });
+
+  it("records a passphrase mismatch until a pass succeeds, changing nothing", async () => {
+    await writeSettings({ mode: "sync" });
+    await seedLocal([account("11111111-1111-4111-8111-111111111111", "Local")]);
+    const vault = await chrome.storage.sync.get(null);
+    const answer = (status: number) =>
+      vi.stubGlobal("fetch", vi.fn(async () => new Response("{}", { status })));
+
+    answer(409); // the desktop is locked: nothing for the user to fix
+    expect(await syncOnce()).toBe("error");
+    expect(await readSyncMismatch()).toBe(false);
+
+    answer(422);
+    expect(await syncOnce()).toBe("mismatch");
+    expect(await readSyncMismatch()).toBe(true);
+    expect(await chrome.storage.sync.get(null)).toEqual(vault);
+
+    vi.stubGlobal("fetch", fakeMergeDesktop([]));
+    expect(await syncOnce()).toBe("up-to-date");
+    expect(await readSyncMismatch()).toBe(false);
+  });
+
+  it("reports offline without claiming a mismatch", async () => {
+    await writeSettings({ mode: "sync" });
+    await seedLocal([]);
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("Failed to fetch")));
+    expect(await syncOnce()).toBe("offline");
+    expect(await readSyncMismatch()).toBe(false);
   });
 
   it("is a no-op (up-to-date) when nothing changed", async () => {

@@ -68,6 +68,113 @@ describe("SettingsView hotkeys", () => {
   });
 });
 
+describe("SettingsView unlocking", () => {
+  type QuickUnlock = NonNullable<SettingsBackend["quickUnlock"]>;
+
+  function touchId(over: Partial<QuickUnlock> = {}, enabled = false) {
+    const state = { available: true, enabled };
+    return {
+      state,
+      method: "touch-id" as const,
+      status: vi.fn(async () => ({ ...state })),
+      enable: vi.fn(async () => (state.enabled = true)),
+      disable: vi.fn(async () => {
+        state.enabled = false;
+      }),
+      ...over,
+    };
+  }
+
+  const toggle = (name: RegExp) => screen.findByRole("button", { name });
+
+  it("renders neither row without host support", async () => {
+    const unavailable = touchId({ status: vi.fn(async () => ({ available: false, enabled: false })) });
+    const { rerender } = render(<SettingsView backend={backend()} />);
+    expect(screen.queryByText("Unlocking")).not.toBeInTheDocument();
+    rerender(<SettingsView backend={backend({ quickUnlock: unavailable })} />);
+    await waitFor(() => expect(unavailable.status).toHaveBeenCalled());
+    expect(screen.queryByText("Unlocking")).not.toBeInTheDocument();
+  });
+
+  it("asks for the passphrase before turning quick unlock on", async () => {
+    const quickUnlock = touchId();
+    render(<SettingsView backend={backend({ quickUnlock })} />);
+    fireEvent.click(await toggle(/touch id/i));
+    expect(quickUnlock.enable).not.toHaveBeenCalled();
+    fireEvent.change(await screen.findByPlaceholderText(/current passphrase/i), {
+      target: { value: "correct-horse" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Turn On" }));
+    await waitFor(() => expect(quickUnlock.enable).toHaveBeenCalledWith("correct-horse"));
+    await waitFor(async () =>
+      expect(await toggle(/touch id/i)).toHaveAttribute("aria-pressed", "true"),
+    );
+  });
+
+  it("stays off and says why on a wrong passphrase", async () => {
+    const quickUnlock = touchId({ enable: vi.fn().mockRejectedValue("Wrong passphrase.") });
+    render(<SettingsView backend={backend({ quickUnlock })} />);
+    fireEvent.click(await toggle(/touch id/i));
+    fireEvent.change(await screen.findByPlaceholderText(/current passphrase/i), {
+      target: { value: "nope" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Turn On" }));
+    expect(await screen.findByText("Wrong passphrase.")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /settings/i }));
+    expect(await toggle(/touch id/i)).toHaveAttribute("aria-pressed", "false");
+  });
+
+  it("shows the true state when a toggle fails", async () => {
+    const rememberPassphrase = {
+      get: vi.fn(async () => false),
+      set: vi.fn().mockRejectedValue(new Error("no keyring")),
+    };
+    render(<SettingsView backend={backend({ rememberPassphrase })} />);
+    const row = await toggle(/remember passphrase/i);
+    await waitFor(() => expect(row).toBeEnabled());
+    fireEvent.click(row);
+    expect(await screen.findByText("no keyring")).toBeInTheDocument();
+    expect(row).toHaveAttribute("aria-pressed", "false");
+  });
+
+  it("re-reads both rows after a change, since one can turn the other off", async () => {
+    const quickUnlock = touchId({}, true);
+    let remembered = false;
+    const rememberPassphrase = {
+      get: async () => remembered,
+      set: async (on: boolean) => {
+        remembered = on;
+        quickUnlock.state.enabled = false;
+      },
+    };
+    render(<SettingsView backend={backend({ quickUnlock, rememberPassphrase })} />);
+    const row = await toggle(/remember passphrase/i);
+    await waitFor(() => expect(row).toBeEnabled());
+    fireEvent.click(row);
+    await waitFor(() => expect(row).toHaveAttribute("aria-pressed", "true"));
+    expect(await toggle(/touch id/i)).toHaveAttribute("aria-pressed", "false");
+  });
+
+  it.each([
+    [true, /quick unlock was turned off/i],
+    [false, /^passphrase changed\.$/i],
+  ])("reports a passphrase change (turns quick unlock off: %s)", async (turnsOff, message) => {
+    const quickUnlock = touchId({}, true);
+    const changePassphrase = async () => {
+      if (turnsOff) quickUnlock.state.enabled = false;
+    };
+    render(<SettingsView backend={backend({ quickUnlock, changePassphrase })} />);
+    fireEvent.click(screen.getByText("Change Passphrase"));
+    const type = (placeholder: RegExp, value: string) =>
+      fireEvent.change(screen.getByPlaceholderText(placeholder), { target: { value } });
+    type(/^current/i, "old-passphrase");
+    type(/^new/i, "next-passphrase");
+    type(/^confirm/i, "next-passphrase");
+    fireEvent.click(screen.getByRole("button", { name: "Change Passphrase" }));
+    expect(await screen.findByText(message)).toBeInTheDocument();
+  });
+});
+
 describe("SettingsView delete vault", () => {
   it("renders no delete row when the host cannot delete", () => {
     render(<SettingsView backend={backend()} />);

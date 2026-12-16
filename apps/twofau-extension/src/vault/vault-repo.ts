@@ -33,6 +33,9 @@ export type SaveResult =
  * by the chrome.storage `VaultRepo` and, in client mode, by `HttpVaultRepo`.
  */
 export interface VaultRepoPort {
+  /** Set where the vault's owner re-salts it on every save (the desktop), so a
+   * key that stopped working doesn't mean the passphrase changed. */
+  readonly resalts?: boolean;
   hasVault(): Promise<boolean>;
   loadManifest(): Promise<VaultManifest | null>;
   load(): Promise<LoadedVault | null>;
