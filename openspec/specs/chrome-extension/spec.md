@@ -83,13 +83,20 @@ remove the session key, and any vault operation SHALL reschedule it.
 ### Requirement: Minimal permissions
 
 The extension SHALL declare `storage`, `contextMenus`, `offscreen`, `activeTab`,
-and `alarms`, plus `commands._execute_action`, and SHALL ship no content script
-and no install-time host permission.
+and `alarms`, plus `commands._execute_action`, and SHALL ship no content script.
+Install-time host permissions SHALL be limited to `https://timeapi.io/*` and
+`https://worldtimeapi.org/*` for trusted network time.
 
 #### Scenario: A feature would need host access
 
-- **WHEN** a feature cannot work without a host permission or a content script
+- **WHEN** a feature needs host access beyond the time-sync providers or a content script
 - **THEN** the feature is dropped or deferred rather than the permissions widened
+
+#### Scenario: A time provider times out or is unreachable
+
+- **WHEN** a time-sync request times out or fails
+- **THEN** the other provider is tried, any previous offset is preserved if both fail,
+  and codes remain available using the local clock
 
 ### Requirement: Context menu copies codes
 

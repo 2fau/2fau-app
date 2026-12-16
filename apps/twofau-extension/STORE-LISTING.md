@@ -55,6 +55,8 @@ the code in `src/`.
 | `alarms` | Drives the auto-lock timer and the periodic vault sync check. |
 | `scripting` | Injects the 2FA code into the focused field of the active tab when you autofill. |
 | `notifications` | Shows brief confirmations and errors, e.g. after copying a code or scanning a QR. |
+| `https://timeapi.io/*` | Fetches trusted UTC time to keep codes valid when the device clock is wrong. |
+| `https://worldtimeapi.org/*` | Fallback trusted UTC time when the primary time provider is unavailable. |
 | `http://127.0.0.1/*` (optional host) | Optional: connect to your own 2FAu desktop app over loopback for local sync. |
 
 **Remote code use:** No remote code; the Rust core is bundled as WebAssembly (needs wasm-unsafe-eval).

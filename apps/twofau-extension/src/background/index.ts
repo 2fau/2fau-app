@@ -137,7 +137,7 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
 
     // Paste straight into a focused text field when the click landed on one;
     // otherwise copy and say what was copied. Page access comes from activeTab
-    // (granted by this very click) — no standing host permission is held.
+    // (granted by this very click) — no standing site host permission is held.
     const pasted = tab?.id != null && (await pasteIntoActiveField(tab.id, code));
     if (!pasted) {
       await copyToClipboard(code);

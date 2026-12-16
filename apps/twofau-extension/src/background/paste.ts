@@ -54,7 +54,7 @@ export function insertAtCaret(text: string): boolean {
 /**
  * Try to paste `text` at the caret of `tabId`'s focused field. Returns whether
  * it landed in an editable field. Host access comes from `activeTab`, granted
- * just-in-time by the context-menu click — no standing host permission. A
+ * just-in-time by the context-menu click — no standing site host permission. A
  * restricted page (chrome://, the Web Store, a PDF) simply returns false.
  */
 export async function pasteIntoActiveField(tabId: number, text: string): Promise<boolean> {

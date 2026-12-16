@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { installFakeChrome } from "../test/fake-chrome";
 import {
   bestOffset,
@@ -10,6 +10,10 @@ import {
 
 beforeEach(() => {
   installFakeChrome();
+});
+
+afterEach(() => {
+  vi.useRealTimers();
 });
 
 describe("parseServerMs", () => {
@@ -63,6 +67,15 @@ describe("syncTime", () => {
     }) as unknown as typeof fetch;
   }
 
+  /** Mirrors a real fetch that stays pending until its abort signal fires. */
+  function hangingFetch(_input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+    return new Promise((_, reject) => {
+      init?.signal?.addEventListener("abort", () => reject(new Error("aborted")), {
+        once: true,
+      });
+    });
+  }
+
   it("stores an RTT-compensated offset ≈ the true skew", async () => {
     const rec = await syncTime(fetchAt(5_000));
     expect(rec).not.toBeNull();
@@ -76,6 +89,34 @@ describe("syncTime", () => {
     await syncTime(fetchAt(-3_000));
     const corrected = await correctedNow();
     expect(Math.abs(corrected - (Date.now() - 3_000))).toBeLessThan(100);
+  });
+
+  it("falls back to worldtimeapi.org when timeapi.io times out", async () => {
+    vi.useFakeTimers();
+    const fallback = ((input: RequestInfo | URL, init?: RequestInit) =>
+      String(input).includes("timeapi.io") ? hangingFetch(input, init) : fetchAt(4_000)(input, init)) as typeof fetch;
+
+    const syncing = syncTime(fallback);
+    await vi.runAllTimersAsync();
+    const result = await Promise.race([syncing, Promise.resolve("pending" as const)]);
+
+    expect(result).not.toBe("pending");
+    expect(result).not.toBeNull();
+    if (result === "pending" || result === null) return;
+    expect(result.source).toContain("worldtimeapi.org");
+    expect(Math.abs(result.offsetMs - 4_000)).toBeLessThan(100);
+  });
+
+  it("finishes and preserves the previous offset when every provider times out", async () => {
+    const previous = await syncTime(fetchAt(5_000));
+    vi.useFakeTimers();
+
+    const syncing = syncTime(hangingFetch as typeof fetch);
+    await vi.runAllTimersAsync();
+    const result = await Promise.race([syncing, Promise.resolve("pending" as const)]);
+
+    expect(result).toBeNull();
+    expect(await getTimeOffsetMs()).toBe(previous?.offsetMs);
   });
 
   it("returns null and leaves the offset untouched when unreachable", async () => {
