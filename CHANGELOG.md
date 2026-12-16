@@ -1,5 +1,47 @@
 # Changelog
 
+## 0.1.3 (2026-12-16)
+
+### Features
+
+- unlock with Touch ID or a passkey, and fix passphrase changes
+- unlock with Touch ID or a passkey, and fix passphrase changes
+
+#### Unlock without typing your passphrase
+
+You can now open your vault with Touch ID in the Mac app, and with a passkey in
+the browser extension: a fingerprint, Windows Hello or a FIDO2 security key,
+where your browser supports it. Both are off until you turn them on in
+Settings, work only on that device, and leave your passphrase working as before.
+
+**Remember Passphrase** is now a setting in the desktop app, off by default. It
+keeps the passphrase in your system keyring and opens the vault when the app
+starts. Earlier versions tried to do this every time but never kept it.
+
+### Fixes
+
+- make time sync reach its providers and time out
+- make time sync reach its providers and time out
+
+#### Reliable time sync in the browser extension
+
+The extension now declares access to the two time services it uses,
+timeapi.io and worldtimeapi.org, so it can correct codes when your device
+clock is wrong. Your browser may ask you to accept this new permission when
+the extension updates. If one service hangs, the extension tries the other;
+if both fail, it keeps the last known correction.
+
+#### Changing your passphrase is reliable
+
+- If the desktop app can't save the vault, your old passphrase stays in force
+  instead of being rejected.
+- The extension's settings now change, export and import the vault you are
+  using, also when it is kept in this browser only or in the desktop app.
+- If you change the passphrase in another browser, the extension asks for the
+  new one instead of failing to decrypt.
+- If the extension and the desktop app have different passphrases, the Sync
+  settings say so. Change one of them so both are the same.
+
 ## 0.1.2 (2026-11-26)
 
 ### Features
