@@ -6,6 +6,7 @@ use std::sync::Arc;
 use base64::prelude::{Engine as _, BASE64_STANDARD};
 use tempfile::TempDir;
 use twofau_app_lib::bridge::BridgeController;
+use twofau_app_lib::device::Device;
 use twofau_app_lib::vault::AppVault;
 
 const ORIGIN: &str = "chrome-extension://abcdefghijklmnop";
@@ -19,8 +20,11 @@ struct Harness {
 
 fn start() -> Harness {
     let dir = tempfile::tempdir().unwrap();
-    let vault = Arc::new(AppVault::new(dir.path().join("vault.dat")));
-    vault.unlock(PASS.into(), false).unwrap();
+    let vault = Arc::new(AppVault::new(
+        dir.path().join("vault.dat"),
+        Device::in_memory(),
+    ));
+    vault.unlock(PASS.into()).unwrap();
     let ctrl = BridgeController::new(vault, dir.path().join("bridge-state.json"));
     ctrl.enable(true, 0).unwrap(); // port 0 -> OS-assigned
     let addr = ctrl.local_addr().expect("listening");
@@ -235,7 +239,10 @@ fn put_vault_with_a_stale_revision_conflicts() {
 fn get_vault_is_404_before_any_vault_exists() {
     // A controller over a vault path that was never unlocked/created.
     let dir = tempfile::tempdir().unwrap();
-    let vault = Arc::new(AppVault::new(dir.path().join("vault.dat")));
+    let vault = Arc::new(AppVault::new(
+        dir.path().join("vault.dat"),
+        Device::in_memory(),
+    ));
     let ctrl = BridgeController::new(vault, dir.path().join("bridge-state.json"));
     ctrl.enable(true, 0).unwrap();
     let base = format!("http://127.0.0.1:{}", ctrl.local_addr().unwrap().port());
@@ -267,8 +274,8 @@ fn merge_endpoint_folds_a_foreign_vault_and_replies_under_its_salt() {
 
     // An "extension" vault: same passphrase, its own salt, one account.
     let edir = tempfile::tempdir().unwrap();
-    let ext = AppVault::new(edir.path().join("v.dat"));
-    ext.unlock(PASS.into(), false).unwrap();
+    let ext = AppVault::new(edir.path().join("v.dat"), Device::in_memory());
+    ext.unlock(PASS.into()).unwrap();
     ext.add_uri("otpauth://totp/E:e?secret=JBSWY3DPEHPK3PXP")
         .unwrap();
     let ext_blob = ext.sealed_blob().unwrap().unwrap();

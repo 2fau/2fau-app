@@ -273,7 +273,7 @@
   "THE WINDOW": "창",
   "The window starts hidden and is anchored to the tray icon each time it opens — below the menu bar on macOS, above the taskbar on Windows and Linux, and clamped so it never lands off-screen on a second monitor.": "창은 숨겨진 상태로 시작하며 열릴 때마다 트레이 아이콘에 고정됩니다. macOS에서는 메뉴 막대 아래, Windows와 Linux에서는 작업 표시줄 위에 나타나고, 보조 모니터에서도 화면 밖으로 벗어나지 않도록 위치가 제한됩니다.",
   "There is no 2FAu server and no account, so there is nothing to breach on our side. The extension's vault rides your browser's own sync, sealed before it leaves the device.": "2FAu 서버도 계정도 없으므로, 저희 쪽에는 침해당할 것이 없습니다. 확장 프로그램의 보관함은 기기를 떠나기 전에 봉인되어 브라우저 자체 동기화를 통해 전달됩니다.",
-  "There is no Secure Enclave equivalent across four platforms, so the vault is passphrase-derived. The key is never written to disk — only the salt it was derived from.": "네 가지 플랫폼에 공통된 Secure Enclave 같은 기능이 없으므로 보관함은 암호 문구로 파생한 키를 씁니다. 키는 디스크에 절대 기록되지 않으며, 파생에 쓰인 솔트만 기록됩니다.",
+  "There is no Secure Enclave equivalent across four platforms, so the vault is passphrase-derived. The key is never written to disk in usable form — only the salt it was derived from.": "네 가지 플랫폼에 공통된 Secure Enclave 같은 기능이 없으므로 보관함은 암호 문구로 파생한 키를 씁니다. 키는 사용 가능한 형태로 디스크에 절대 기록되지 않으며, 파생에 쓰인 솔트만 기록됩니다.",
   "this site": "이 사이트",
   "THREAT MODEL": "위협 모델",
   "THREE PLATFORMS": "세 가지 플랫폼",
@@ -307,7 +307,7 @@
   "Windows 10+": "Windows 10 이상",
   "Windows and macOS builds are not code-signed yet. Verify checksums, or build from source.": "Windows와 macOS 빌드는 아직 코드 서명되지 않았습니다. 체크섬을 확인하거나 소스에서 빌드하세요.",
   "without the friction.": "번거로움 없이.",
-  "You type the passphrase, or the OS keyring hands it over on a device where you chose to remember it. Nothing leaves the machine either way.": "암호 문구를 직접 입력하거나, 기억하도록 선택한 기기에서는 OS 키체인이 넘겨줍니다. 어느 쪽이든 컴퓨터 밖으로 나가는 것은 없습니다.",
+  "You type the passphrase, or let this device supply it if you turned that on: the OS keyring, Touch ID on a Mac, or a passkey in the browser. Touch ID and passkeys keep only an encrypted copy that needs your fingerprint or security key to open.": "암호 문구를 직접 입력하거나, 켜 두었다면 이 기기가 대신 제공합니다. OS 키링, Mac의 Touch ID, 브라우저의 패스키가 그 방법입니다. Touch ID와 패스키는 암호화된 사본만 보관하며, 이를 열려면 지문이나 보안 키가 필요합니다.",
   "Your secrets never leave the device.": "비밀 정보는 기기를 절대 떠나지 않습니다.",
   "Zero telemetry": "원격 측정 없음",
   "zeroized on drop": "해제 시 0으로 지움"

@@ -66,6 +66,17 @@ export const Locked: Story = {
   ),
 };
 
+export const LockedWithTouchId: Story = {
+  render: () => (
+    <TwoFAUApp
+      service={
+        new MockVaultService({ seed: few, startUnlocked: false, quickUnlock: "touch-id" })
+      }
+      onQuit={() => {}}
+    />
+  ),
+};
+
 export const FirstRunSetup: Story = {
   render: () => (
     <TwoFAUApp

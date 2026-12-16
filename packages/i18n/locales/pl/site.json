@@ -273,7 +273,7 @@
   "THE WINDOW": "OKNO",
   "The window starts hidden and is anchored to the tray icon each time it opens — below the menu bar on macOS, above the taskbar on Windows and Linux, and clamped so it never lands off-screen on a second monitor.": "Okno startuje ukryte i przy każdym otwarciu jest zakotwiczone do ikony w zasobniku — pod paskiem menu w macOS, nad paskiem zadań w Windows i Linux — i przycinane tak, by nigdy nie wylądowało poza ekranem na drugim monitorze.",
   "There is no 2FAu server and no account, so there is nothing to breach on our side. The extension's vault rides your browser's own sync, sealed before it leaves the device.": "Nie ma serwera 2FAu ani konta, więc po naszej stronie nie ma się do czego włamać. Sejf rozszerzenia korzysta z wbudowanej synchronizacji przeglądarki i jest szyfrowany, zanim opuści urządzenie.",
-  "There is no Secure Enclave equivalent across four platforms, so the vault is passphrase-derived. The key is never written to disk — only the salt it was derived from.": "Na czterech platformach nie ma odpowiednika Secure Enclave, więc klucz sejfu jest wyprowadzany z hasła. Klucz nigdy nie jest zapisywany na dysku — tylko sól, z której powstał.",
+  "There is no Secure Enclave equivalent across four platforms, so the vault is passphrase-derived. The key is never written to disk in usable form — only the salt it was derived from.": "Na czterech platformach nie ma odpowiednika Secure Enclave, więc klucz sejfu jest wyprowadzany z hasła. Klucz nigdy nie jest zapisywany na dysku w postaci nadającej się do użycia — tylko sól, z której powstał.",
   "this site": "ta witryna",
   "THREAT MODEL": "MODEL ZAGROŻEŃ",
   "THREE PLATFORMS": "TRZY PLATFORMY",
@@ -307,7 +307,7 @@
   "Windows 10+": "Windows 10+",
   "Windows and macOS builds are not code-signed yet. Verify checksums, or build from source.": "Wersje dla Windows i macOS nie są jeszcze podpisane cyfrowo. Sprawdź sumy kontrolne albo zbuduj ze źródeł.",
   "without the friction.": "bez zbędnych komplikacji.",
-  "You type the passphrase, or the OS keyring hands it over on a device where you chose to remember it. Nothing leaves the machine either way.": "Wpisujesz hasło albo systemowy pęk kluczy podaje je za Ciebie na urządzeniu, na którym wybrałeś zapamiętywanie. W żadnym przypadku nic nie opuszcza komputera.",
+  "You type the passphrase, or let this device supply it if you turned that on: the OS keyring, Touch ID on a Mac, or a passkey in the browser. Touch ID and passkeys keep only an encrypted copy that needs your fingerprint or security key to open.": "Wpisujesz hasło albo, jeśli to włączysz, podaje je to urządzenie: systemowy pęk kluczy, Touch ID na Macu lub klucz dostępu w przeglądarce. Touch ID i klucze dostępu przechowują tylko zaszyfrowaną kopię, której otwarcie wymaga odcisku palca lub klucza bezpieczeństwa.",
   "Your secrets never leave the device.": "Twoje sekrety nigdy nie opuszczają urządzenia.",
   "Zero telemetry": "Zero telemetrii",
   "zeroized on drop": "zerowany przy zwolnieniu"

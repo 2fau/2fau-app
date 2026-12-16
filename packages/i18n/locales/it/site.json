@@ -273,7 +273,7 @@
   "THE WINDOW": "LA FINESTRA",
   "The window starts hidden and is anchored to the tray icon each time it opens — below the menu bar on macOS, above the taskbar on Windows and Linux, and clamped so it never lands off-screen on a second monitor.": "La finestra parte nascosta e a ogni apertura si ancora all’icona nella barra di sistema: sotto la barra dei menu su macOS, sopra la barra delle applicazioni su Windows e Linux, e sempre entro i bordi, così non finisce mai fuori schermo su un secondo monitor.",
   "There is no 2FAu server and no account, so there is nothing to breach on our side. The extension's vault rides your browser's own sync, sealed before it leaves the device.": "Non esiste alcun server 2FAu né alcun account, quindi dalla nostra parte non c’è nulla da violare. La cassaforte dell’estensione viaggia con la sincronizzazione del tuo browser, sigillata prima di lasciare il dispositivo.",
-  "There is no Secure Enclave equivalent across four platforms, so the vault is passphrase-derived. The key is never written to disk — only the salt it was derived from.": "Non esiste un equivalente del Secure Enclave su tutte e quattro le piattaforme, quindi la chiave della cassaforte deriva dalla passphrase. La chiave non viene mai scritta su disco, solo il salt da cui è stata derivata.",
+  "There is no Secure Enclave equivalent across four platforms, so the vault is passphrase-derived. The key is never written to disk in usable form — only the salt it was derived from.": "Non esiste un equivalente del Secure Enclave su tutte e quattro le piattaforme, quindi la chiave della cassaforte deriva dalla passphrase. La chiave non viene mai scritta su disco in forma utilizzabile, solo il salt da cui è stata derivata.",
   "this site": "questo sito",
   "THREAT MODEL": "MODELLO DI MINACCIA",
   "THREE PLATFORMS": "TRE PIATTAFORME",
@@ -307,7 +307,7 @@
   "Windows 10+": "Windows 10+",
   "Windows and macOS builds are not code-signed yet. Verify checksums, or build from source.": "Le build per Windows e macOS non sono ancora firmate. Verifica i checksum o compila dal sorgente.",
   "without the friction.": "senza attriti.",
-  "You type the passphrase, or the OS keyring hands it over on a device where you chose to remember it. Nothing leaves the machine either way.": "Digiti la passphrase, oppure è il portachiavi del sistema a fornirla su un dispositivo in cui hai scelto di ricordarla. In ogni caso nulla lascia il computer.",
+  "You type the passphrase, or let this device supply it if you turned that on: the OS keyring, Touch ID on a Mac, or a passkey in the browser. Touch ID and passkeys keep only an encrypted copy that needs your fingerprint or security key to open.": "Digiti la passphrase oppure, se lo hai attivato, la fornisce questo dispositivo: il portachiavi di sistema, Touch ID su un Mac o una passkey nel browser. Touch ID e le passkey conservano solo una copia cifrata, che si apre soltanto con la tua impronta o la tua chiave di sicurezza.",
   "Your secrets never leave the device.": "I tuoi segreti non lasciano mai il dispositivo.",
   "Zero telemetry": "Zero telemetria",
   "zeroized on drop": "azzerata al rilascio"

@@ -2,7 +2,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { getVersion } from "@tauri-apps/api/app";
 import { readText, writeText } from "@tauri-apps/plugin-clipboard-manager";
 import { getCurrentWindow, LogicalSize } from "@tauri-apps/api/window";
-import { TwoFAUApp, loadMessages } from "@twofau/ui";
+import { TwoFAUApp, createTranslator, loadMessages } from "@twofau/ui";
 import type { Messages, ParsedOtp } from "@twofau/ui";
 import { useEffect, useMemo, useRef, useState } from "react";
 import ReactDOM from "react-dom/client";
@@ -28,8 +28,12 @@ function Root({
   messages: Messages;
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
-  const service = useRef(new TauriVaultService(startUnlocked, needsSetup)).current;
-  const settingsBackend = useMemo(() => tauriSettingsBackend(version), [version]);
+  const translator = useMemo(() => createTranslator(locale, messages), [locale, messages]);
+  const service = useRef(new TauriVaultService(startUnlocked, needsSetup, translator)).current;
+  const settingsBackend = useMemo(
+    () => tauriSettingsBackend(version, translator),
+    [version, translator],
+  );
   const setupBackend = useMemo(() => tauriSetupBackend(), []);
   const quickCopy = useMemo(() => getQuickCopy(), []);
 

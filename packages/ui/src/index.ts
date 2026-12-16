@@ -51,6 +51,8 @@ export type {
   VaultService,
   Capabilities,
   AddManualFields,
+  QuickUnlockMethod,
+  QuickUnlockOutcome,
 } from "@/core/vault-service";
 export type {
   Account,

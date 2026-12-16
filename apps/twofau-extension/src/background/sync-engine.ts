@@ -13,7 +13,19 @@ export type SyncOutcome =
   | "locked"
   | "offline"
   | "conflict"
+  | "mismatch"
   | "error";
+
+const MISMATCH_KEY = "sync.mismatch";
+
+/** Whether the last pass that reached an unlocked desktop found that the two
+ * vaults have different passphrases. Read by the Sync settings. */
+export async function readSyncMismatch(): Promise<boolean> {
+  return (await chrome.storage.local.get(MISMATCH_KEY))[MISMATCH_KEY] === true;
+}
+
+/** The desktop could not open our vault with its passphrase. */
+class PassphraseMismatchError extends Error {}
 
 /** Ask the desktop to merge our local blob and return the merged doc re-sealed
  *  under our salt. Throws BridgeUnreachableError if the desktop is down. */
@@ -23,6 +35,7 @@ async function mergeBlob(blob: Uint8Array): Promise<{ revision: number; blob: Ui
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ blob: bytesToB64(blob) }),
   });
+  if (res.status === 422) throw new PassphraseMismatchError();
   if (!res.ok) throw new Error(`merge failed (${res.status})`);
   const { revision, blob: merged } = (await res.json()) as { revision: number; blob: string };
   return { revision, blob: b64ToBytes(merged) };
@@ -39,7 +52,8 @@ function canonical(doc: VaultDocument): string {
 /**
  * One reconcile pass. Best-effort: any failure is a quiet no-op that leaves the
  * local vault untouched. Writes locally only when the merge actually changed
- * the document, so a converged pair never re-triggers.
+ * the document, so a converged pair never re-triggers. Differing passphrases are
+ * the one failure the user has to fix, so that is recorded for the settings.
  */
 export async function syncOnce(): Promise<SyncOutcome> {
   const { mode, storageArea } = await readSettings();
@@ -51,15 +65,26 @@ export async function syncOnce(): Promise<SyncOutcome> {
   const localLoaded = await local.load();
   if (!localLoaded) return "up-to-date"; // no local vault yet — nothing to send
 
+  let before: VaultDocument;
+  try {
+    before = await openWithKey(localLoaded.blob, key);
+  } catch {
+    return "locked"; // changed in another browser; the next read drops the key
+  }
+
   let reply: { revision: number; blob: Uint8Array };
   try {
     reply = await mergeBlob(localLoaded.blob);
   } catch (err) {
     if (err instanceof BridgeUnreachableError) return "offline";
-    return "error"; // desktop locked / passphrase mismatch / bad status
+    if (err instanceof PassphraseMismatchError) {
+      await chrome.storage.local.set({ [MISMATCH_KEY]: true });
+      return "mismatch";
+    }
+    return "error"; // desktop locked / bad status
   }
+  await chrome.storage.local.remove(MISMATCH_KEY);
 
-  const before = await openWithKey(localLoaded.blob, key);
   const after = await openWithKey(reply.blob, key);
   if (canonical(before) === canonical(after)) return "up-to-date";
 

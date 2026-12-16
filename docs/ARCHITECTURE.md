@@ -64,12 +64,44 @@ identical behaviour across the three desktop OSes and the browser.
 ## Passphrase & unlock
 
 The Swift app used a Secure Enclave key and unlocked silently. Cross-platform has no such
-primitive, so the vault is passphrase-derived:
+primitive, so the vault is passphrase-derived, and the passphrase always opens it:
 
-- **First run** → `SetupView` (create passphrase, confirm, optional "remember").
-- **Later runs** → `try_auto_unlock()` reads the passphrase from the OS keyring
-  (`keyring` crate, service `dev.artkost.2fau`, user `vault-passphrase`); on miss →
-  `UnlockView`.
+- **First run** → `SetupView` (create passphrase, confirm).
+- **Later runs** → `UnlockView`, unless the user turned on one of the options below.
+
+Changing the passphrase is all-or-nothing. On the desktop the saved file is the commit
+point: the in-memory passphrase and the device secrets follow it. `AppVault.writer`
+serializes every read-change-save path, because key derivation takes about a second and
+runs without holding `inner`; a new write path must take it first.
+
+### Device secrets
+
+Opt-in, off by default, never synced or exported, and removed with the vault. None of them
+changes the vault format. `device.rs` puts the desktop ones behind traits, so tests never
+touch the real keychain (`Device::in_memory()`).
+
+| Host | What is kept | Where | Opens with |
+| --- | --- | --- | --- |
+| Desktop, "Remember Passphrase" | the passphrase | OS keyring (`dev.artkost.2fau` / `vault-passphrase`); the setting is the file `remember-passphrase` | nothing: `try_auto_unlock()` is silent |
+| Desktop on macOS, Touch ID | the passphrase, encrypted to a Secure Enclave key | `quick-unlock.json` beside `vault.dat`, mode `0600` | a fingerprint enrolled when it was turned on |
+| Extension, passkey | the derived key, encrypted by a WebAuthn PRF secret | `passkey.<area>` in `chrome.storage.local` | the passkey plus user verification |
+
+- `keyring` needs a platform feature per OS. Without one it compiles its mock store, which
+  accepts a passphrase and forgets it. `set_remember_passphrase` reads back to catch that.
+- Touch ID is enforced by the Secure Enclave, not by an app-level check. CryptoKit is
+  Swift-only, so `build.rs` compiles `touch_id.swift` on macOS. No entitlement is needed.
+- Remembering and Touch ID exclude each other: a silent unlock would defeat the fingerprint.
+- After a passphrase change the desktop re-wraps for Touch ID without a prompt. The
+  extension turns the passkey off, because re-wrapping needs a prompt that can be cancelled.
+- The extension has no passkey in `client` mode: the desktop re-salts on every save, so a
+  wrapped derived key would go stale after each desktop edit.
+
+### A stale key in the extension
+
+A passphrase change in another browser leaves this one with a key that no longer opens the
+vault. `ExtensionVaultService` drops it on the first failed read and records why in session
+storage, because the service worker usually notices before the popup opens. In `client` mode
+the same failure only means the desktop re-salted, so it locks without blaming a change.
 
 ## Merge (for sync, SP5)
 

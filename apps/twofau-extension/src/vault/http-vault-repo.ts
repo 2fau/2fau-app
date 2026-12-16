@@ -16,6 +16,7 @@ import {
  * revision), and cached so the cheap revision peek can still report it.
  */
 export class HttpVaultRepo implements VaultRepoPort {
+  readonly resalts = true;
   private lastSalt: string | null = null;
 
   async hasVault(): Promise<boolean> {

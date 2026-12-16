@@ -1,5 +1,22 @@
 import { invoke } from "@tauri-apps/api/core";
-import type { Account, AddManualFields, Capabilities, VaultService } from "@twofau/ui";
+import type {
+  Account,
+  AddManualFields,
+  Capabilities,
+  QuickUnlockOutcome,
+  Translator,
+  VaultService,
+} from "@twofau/ui";
+
+export interface QuickUnlockStatus {
+  available: boolean;
+  enabled: boolean;
+}
+
+/** macOS shows this after the app's name: "2FAu is trying to …". */
+export function touchIdReason({ t }: Translator): string {
+  return t("unlock your vault");
+}
 
 /**
  * Desktop VaultService: every operation is a Tauri command handled by the
@@ -10,7 +27,11 @@ export class TauriVaultService implements VaultService {
   private locked: boolean;
   private setup: boolean;
 
-  constructor(startUnlocked: boolean, needsSetup: boolean) {
+  constructor(
+    startUnlocked: boolean,
+    needsSetup: boolean,
+    private readonly tr: Translator,
+  ) {
     this.locked = !startUnlocked;
     this.setup = needsSetup;
   }
@@ -37,9 +58,21 @@ export class TauriVaultService implements VaultService {
   }
 
   async unlock(passphrase: string): Promise<void> {
-    await invoke("unlock", { passphrase, remember: true });
+    await invoke("unlock", { passphrase });
     this.locked = false;
   }
+
+  readonly quickUnlock: NonNullable<VaultService["quickUnlock"]> = {
+    enabled: async () =>
+      (await invoke<QuickUnlockStatus>("quick_unlock_status")).enabled ? "touch-id" : null,
+    unlock: async () => {
+      const outcome = await invoke<QuickUnlockOutcome>("quick_unlock", {
+        reason: touchIdReason(this.tr),
+      });
+      if (outcome === "unlocked") this.locked = false;
+      return outcome;
+    },
+  };
 
   async lock(): Promise<void> {
     await invoke("lock");

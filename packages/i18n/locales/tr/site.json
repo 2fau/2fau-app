@@ -273,7 +273,7 @@
   "THE WINDOW": "PENCERE",
   "The window starts hidden and is anchored to the tray icon each time it opens — below the menu bar on macOS, above the taskbar on Windows and Linux, and clamped so it never lands off-screen on a second monitor.": "Pencere gizli başlar ve her açılışta tepsi simgesine sabitlenir — macOS’ta menü çubuğunun altında, Windows ve Linux’ta görev çubuğunun üstünde — ve ikinci bir monitörde asla ekran dışına düşmeyecek şekilde sınırlanır.",
   "There is no 2FAu server and no account, so there is nothing to breach on our side. The extension's vault rides your browser's own sync, sealed before it leaves the device.": "2FAu sunucusu ve hesabı yok, dolayısıyla bizim tarafımızda ihlal edilecek bir şey yok. Uzantının kasası, aygıttan çıkmadan önce mühürlenerek tarayıcınızın kendi eşitlemesiyle taşınır.",
-  "There is no Secure Enclave equivalent across four platforms, so the vault is passphrase-derived. The key is never written to disk — only the salt it was derived from.": "Dört platformda Secure Enclave’in bir eşdeğeri yok, bu yüzden kasa parola ifadesinden türetilir. Anahtar asla diske yazılmaz — yalnızca türetildiği tuz yazılır.",
+  "There is no Secure Enclave equivalent across four platforms, so the vault is passphrase-derived. The key is never written to disk in usable form — only the salt it was derived from.": "Dört platformda Secure Enclave’in bir eşdeğeri yok, bu yüzden kasa parola ifadesinden türetilir. Anahtar asla kullanılabilir biçimde diske yazılmaz — yalnızca türetildiği tuz yazılır.",
   "this site": "bu site",
   "THREAT MODEL": "TEHDİT MODELİ",
   "THREE PLATFORMS": "ÜÇ PLATFORM",
@@ -307,7 +307,7 @@
   "Windows 10+": "Windows 10+",
   "Windows and macOS builds are not code-signed yet. Verify checksums, or build from source.": "Windows ve macOS derlemeleri henüz kod imzalı değil. Sağlama toplamlarını doğrulayın veya kaynaktan derleyin.",
   "without the friction.": "zahmetsizce.",
-  "You type the passphrase, or the OS keyring hands it over on a device where you chose to remember it. Nothing leaves the machine either way.": "Parola ifadesini siz yazarsınız ya da hatırlamayı seçtiğiniz bir aygıtta işletim sistemi anahtarlığı onu teslim eder. Her iki durumda da hiçbir şey makineden çıkmaz.",
+  "You type the passphrase, or let this device supply it if you turned that on: the OS keyring, Touch ID on a Mac, or a passkey in the browser. Touch ID and passkeys keep only an encrypted copy that needs your fingerprint or security key to open.": "Parola ifadesini siz yazarsınız ya da açtıysanız bu cihaz sağlar: işletim sistemi anahtarlığı, Mac’te Touch ID veya tarayıcıda bir geçiş anahtarı. Touch ID ve geçiş anahtarları yalnızca şifreli bir kopya saklar; onu açmak için parmak iziniz veya güvenlik anahtarınız gerekir.",
   "Your secrets never leave the device.": "Gizli anahtarlarınız asla aygıttan çıkmaz.",
   "Zero telemetry": "Sıfır telemetri",
   "zeroized on drop": "bırakıldığında sıfırlanır"
